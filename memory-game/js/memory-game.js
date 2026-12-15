@@ -3193,6 +3193,7 @@ for (const mode of supportedThemes) {
   });
 }
 document.addEventListener("click", (event) => {
+  backgroundMusic.prepare();
   if (!languageControl.contains(event.target)) {
     closeLanguageMenu();
   }
@@ -3355,10 +3356,14 @@ spokenCountdownToggle.addEventListener("change", () => setSpokenCountdownEnabled
 musicToggle.addEventListener("change", () => setMusicEnabled(musicToggle.checked));
 document.addEventListener("contextmenu", event => event.preventDefault(), { capture: true });
 
-document.addEventListener("pointerdown", () => {
+document.addEventListener("pointerdown", (event) => {
   keyboardNavigation = false;
-  backgroundMusic.prepare();
-}, { passive: true });
+  if (event?.pointerType === "mouse") backgroundMusic.prepare();
+}, { passive: true, capture: true });
+// Touch and pen activate media on release, even when a control consumes the click.
+document.addEventListener("pointerup", (event) => {
+  if (event.pointerType !== "mouse") backgroundMusic.prepare();
+}, { passive: true, capture: true });
 window.addEventListener("pagehide", () => {
   hideComboToast();
   spokenCountdown.stop();

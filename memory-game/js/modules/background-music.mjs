@@ -2,8 +2,9 @@
 export function createBackgroundMusic({ createAudio, isEnabled, isHidden }) {
   let player = null;
   let activated = false;
-  function pause() { player?.pause(); }
-  function sync() {
+  let request = 0;
+  function pause() { request++; player?.pause(); }
+  function sync(retry = true) {
     if (!activated || !isEnabled() || isHidden()) { pause(); return; }
     try {
       if (!player) {
@@ -11,13 +12,18 @@ export function createBackgroundMusic({ createAudio, isEnabled, isHidden }) {
         if (!player) return;
         player.loop = true;
         player.volume = 0.16;
-        player.preload = "none";
+      } else if (player.error) {
+        player.load();
       }
       if (!player.paused) return;
+      const current = ++request;
       const playing = player.play();
-      playing?.then(() => {
-        if (!isEnabled() || isHidden()) pause();
-      }).catch(() => {});
+      playing?.catch(error => {
+        // A late rejection from before a toggle must never restart the track.
+        if (current !== request) return;
+        if (retry && error.name === "AbortError") sync(false);
+        // For autoplay restrictions, wait for the next gesture.
+      });
     } catch { /* Playback restrictions or missing audio must not affect play. */ }
   }
   return { prepare() { activated = true; sync(); }, sync, pause };
